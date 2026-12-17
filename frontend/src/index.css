@@ -1,0 +1,164 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --bg-app: #f3f1ec;
+  --bg-card: #fbfaf7;
+  --bg-card-elevated: #ffffff;
+  --bg-subtle: #ece9e1;
+  --bg-input: #f6f4ef;
+  --border-subtle: #e6e2d8;
+  --border-strong: #d3cec2;
+  --text-primary: #181816;
+  --text-secondary: #75726a;
+  --text-muted: #9b978e;
+  --pill-active-bg: #181816;
+  --pill-active-text: #ffffff;
+  --shadow-card: 0 1px 2px rgba(24, 24, 22, 0.03), 0 6px 16px rgba(24, 24, 22, 0.025);
+
+  --accent-green: #8ac9a3;
+  --accent-green-soft: #e3f2e8;
+  --accent-green-text: #276340;
+  --accent-orange: #eab47b;
+  --accent-orange-soft: #f9ecdd;
+  --accent-orange-text: #854e16;
+  --accent-blue: #96c2e3;
+  --accent-blue-soft: #e4eff8;
+  --accent-blue-text: #26567a;
+  --accent-pink: #e8a7ae;
+  --accent-pink-soft: #f9e6e8;
+  --accent-pink-text: #86333c;
+  --accent-purple: #c1aee3;
+  --accent-purple-soft: #eee8f7;
+  --accent-purple-text: #563e82;
+  --accent-yellow: #ebd082;
+  --accent-yellow-soft: #faf3db;
+  --accent-yellow-text: #7a5c14;
+}
+
+html.dark {
+  --bg-app: #141413;
+  --bg-card: #1c1c1a;
+  --bg-card-elevated: #222220;
+  --bg-subtle: #262623;
+  --bg-input: #171715;
+  --border-subtle: #2c2c28;
+  --border-strong: #3d3d37;
+  --text-primary: #f2f1ec;
+  --text-secondary: #a19e95;
+  --text-muted: #706d65;
+  --pill-active-bg: #f2f1ec;
+  --pill-active-text: #141413;
+  --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.28), 0 6px 18px rgba(0, 0, 0, 0.22);
+
+  --accent-green: #72b88e;
+  --accent-green-soft: rgba(114, 184, 142, 0.16);
+  --accent-green-text: #9bd6b2;
+  --accent-orange: #d99b5d;
+  --accent-orange-soft: rgba(217, 155, 93, 0.16);
+  --accent-orange-text: #f0ba84;
+  --accent-blue: #78abd4;
+  --accent-blue-soft: rgba(120, 171, 212, 0.16);
+  --accent-blue-text: #a3cce9;
+  --accent-pink: #d48991;
+  --accent-pink-soft: rgba(212, 137, 145, 0.16);
+  --accent-pink-text: #f0b2b9;
+  --accent-purple: #a48dd1;
+  --accent-purple-soft: rgba(164, 141, 209, 0.16);
+  --accent-purple-text: #cab9eb;
+  --accent-yellow: #d4b563;
+  --accent-yellow-soft: rgba(212, 181, 99, 0.16);
+  --accent-yellow-text: #ebd18a;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--bg-app);
+  color: var(--text-primary);
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Subtle custom scrollbars */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 9999px;
+}
+
+/* Rich text editor styles */
+.notebook-editor:empty:before {
+  content: attr(data-placeholder);
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.notebook-editor h1 {
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.25;
+  margin: 0.75rem 0 0.4rem;
+}
+
+.notebook-editor h2 {
+  font-size: 1.3rem;
+  font-weight: 600;
+  line-height: 1.3;
+  margin: 0.65rem 0 0.35rem;
+}
+
+.notebook-editor p,
+.notebook-editor div {
+  margin: 0.25rem 0;
+  line-height: 1.65;
+}
+
+.notebook-editor ul {
+  list-style-type: disc;
+  padding-left: 1.4rem;
+  margin: 0.35rem 0;
+}
+
+.notebook-editor ol {
+  list-style-type: decimal;
+  padding-left: 1.4rem;
+  margin: 0.35rem 0;
+}
+
+@media print {
+  header,
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+}
