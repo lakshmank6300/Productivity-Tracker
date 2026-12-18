@@ -2,6 +2,7 @@ import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import express from 'express';
 import helmet from 'helmet';
+import { getDatabaseStatus } from './config/database.js';
 import { env } from './config/env.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import analysisRoutes from './routes/analysisRoutes.js';
@@ -21,6 +22,7 @@ import notebookRoutes from './routes/notebookRoutes.js';
 import selfCareRoutes from './routes/selfCareRoutes.js';
 import todayRoutes from './routes/todayRoutes.js';
 import workRoutes from './routes/workRoutes.js';
+import { AppError } from './utils/apiResponse.js';
 
 export function createApp() {
   const app = express();
@@ -28,15 +30,28 @@ export function createApp() {
   app.use(helmet());
   app.use(
     cors({
-      origin: env.frontendUrl,
+      origin(origin, callback) {
+        if (!origin || env.frontendUrls.includes(origin)) {
+          callback(null, true);
+          return;
+        }
+        callback(new AppError(`Origin ${origin} not allowed by CORS`, 403));
+      },
       credentials: true,
+      methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+      allowedHeaders: ['Content-Type', 'Authorization'],
     })
   );
   app.use(express.json({ limit: '5mb' }));
   app.use(cookieParser());
 
   app.get('/api/health', (_req, res) => {
-    res.json({ success: true, message: 'API is healthy', data: { status: 'ok' } });
+    const db = getDatabaseStatus();
+    res.status(db.connected ? 200 : 503).json({
+      success: db.connected,
+      message: db.connected ? 'Backend is running' : 'Database disconnected',
+      database: db.state,
+    });
   });
 
   app.use('/api/auth', authRoutes);
@@ -58,5 +73,6 @@ export function createApp() {
   app.use(notFoundHandler);
   app.use(errorHandler);
 
+  console.log('[SERVER] Express application initialized.');
   return app;
 }

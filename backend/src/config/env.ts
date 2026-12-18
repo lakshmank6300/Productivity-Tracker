@@ -10,6 +10,12 @@ function requireEnv(name: string, fallback?: string): string {
   return val;
 }
 
+const rawFrontendUrl = requireEnv('FRONTEND_URL', 'http://localhost:5173');
+const frontendUrls = rawFrontendUrl
+  .split(',')
+  .map((u) => u.trim().replace(/\/$/, ''))
+  .filter(Boolean);
+
 export const env = {
   port: Number(process.env.PORT || 5000),
   nodeEnv: process.env.NODE_ENV || 'development',
@@ -18,7 +24,8 @@ export const env = {
     'MONGODB_URI',
     'mongodb://127.0.0.1:27017/productivity_tracker'
   ),
-  frontendUrl: requireEnv('FRONTEND_URL', 'http://192.168.1.8:5173'),
+  frontendUrl: frontendUrls[0] || 'http://localhost:5173',
+  frontendUrls,
   jwtAccessSecret: requireEnv('JWT_ACCESS_SECRET'),
   jwtRefreshSecret: requireEnv('JWT_REFRESH_SECRET'),
 };

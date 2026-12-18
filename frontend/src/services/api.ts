@@ -1,5 +1,7 @@
-const API_BASE =
-  import.meta.env.VITE_API_URL?.replace(/\/$/, '') || 'http://localhost:5000/api';
+const rawApiUrl = (import.meta.env.VITE_API_URL || 'http://localhost:5000/api')
+  .trim()
+  .replace(/\/+$/, '');
+const API_BASE = rawApiUrl.endsWith('/api') ? rawApiUrl : `${rawApiUrl}/api`;
 
 export class ApiError extends Error {
   status: number;
@@ -62,17 +64,38 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
     ...(customHeaders as Record<string, string> | undefined),
   };
 
-  const res = await fetch(`${API_BASE}${path}`, {
-    ...rest,
-    credentials: 'include',
-    headers,
-    body: body !== undefined ? JSON.stringify(body) : undefined,
-  });
+  const normalizedPath = path.startsWith('/api/')
+    ? path.slice(4)
+    : path.startsWith('/')
+    ? path
+    : `/${path}`;
 
-  if (res.status === 401 && !skipRefresh && !path.startsWith('/auth/login') && !path.startsWith('/auth/register') && !path.startsWith('/auth/refresh')) {
+  let res: Response;
+  try {
+    res = await fetch(`${API_BASE}${normalizedPath}`, {
+      ...rest,
+      credentials: 'include',
+      headers,
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+    });
+  } catch (err) {
+    console.error(`[FRONTEND] API request failed: ${rest.method || 'GET'} ${API_BASE}${normalizedPath}`, err);
+    throw new ApiError(
+      'Unable to reach the backend server. Please verify the API is running on port 5000.',
+      0
+    );
+  }
+
+  if (
+    res.status === 401 &&
+    !skipRefresh &&
+    !normalizedPath.startsWith('/auth/login') &&
+    !normalizedPath.startsWith('/auth/register') &&
+    !normalizedPath.startsWith('/auth/refresh')
+  ) {
     const newToken = await attemptRefresh();
     if (newToken) {
-      return request<T>(path, { ...options, skipRefresh: true });
+      return request<T>(normalizedPath, { ...options, skipRefresh: true });
     }
     onAuthExpired?.();
   }

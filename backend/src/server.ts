@@ -4,20 +4,22 @@ import { env } from './config/env.js';
 
 async function startServer() {
   try {
+    console.log('[SERVER] Starting backend...');
     await connectDatabase();
 
     const app = createApp();
     const server = app.listen(env.port, () => {
+      console.log(`[SERVER] Listening on port: ${env.port}.`);
       console.log(
-        `[Server] Running on http://localhost:${env.port} (${env.nodeEnv})`
+        `[SERVER] Environment: ${env.nodeEnv} | Allowed origins: ${env.frontendUrls.join(', ')}`
       );
     });
 
     const shutdown = async (signal: string) => {
-      console.log(`\n[Server] ${signal} received, shutting down gracefully...`);
+      console.log(`\n[SERVER] ${signal} received, shutting down gracefully...`);
       server.close(async () => {
         await disconnectDatabase();
-        console.log('[Server] Closed cleanly');
+        console.log('[SERVER] Closed cleanly.');
         process.exit(0);
       });
     };
@@ -25,7 +27,7 @@ async function startServer() {
     process.on('SIGINT', () => shutdown('SIGINT'));
     process.on('SIGTERM', () => shutdown('SIGTERM'));
   } catch (err) {
-    console.error('[Server] Startup failed:', err);
+    console.error('[SERVER] Startup failed:', err);
     process.exit(1);
   }
 }
