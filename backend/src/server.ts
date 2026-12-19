@@ -8,7 +8,7 @@ async function startServer() {
     await connectDatabase();
 
     const app = createApp();
-    const server = app.listen(env.port, () => {
+    const server = app.listen(env.port, '0.0.0.0', () => {
       console.log(`[SERVER] Listening on port: ${env.port}.`);
       console.log(
         `[SERVER] Environment: ${env.nodeEnv} | Allowed origins: ${env.frontendUrls.join(', ')}`

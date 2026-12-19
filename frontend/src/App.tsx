@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { MotionConfig } from 'framer-motion';
 import { Loader2 } from 'lucide-react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
@@ -6,6 +6,7 @@ import { AppProvider } from './context/AppContext';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ToastProvider } from './context/ToastContext';
 import { ProtectedLayout } from './layouts/ProtectedLayout';
+import { startHealthCheck } from './services/healthCheck';
 import { AnalysisPage } from './pages/AnalysisPage';
 import { CalendarPage } from './pages/CalendarPage';
 import { DietPage } from './pages/DietPage';
@@ -22,13 +23,15 @@ import { TodayPage } from './pages/TodayPage';
 import { WorkPage } from './pages/WorkPage';
 
 const PublicOnlyRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated, isLoading, isServerWaking } = useAuth();
   if (isLoading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[var(--bg-app)] text-sm text-[var(--text-secondary)]">
+      <div className="flex min-h-screen items-center justify-center bg-[var(--bg-app)] px-4 text-sm text-[var(--text-secondary)]">
         <div className="inline-flex items-center gap-2.5 rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-card)] px-6 py-4 font-medium shadow-xs">
           <Loader2 size={16} className="animate-spin" />
-          Checking session...
+          {isServerWaking
+            ? 'Server is waking up. Please wait...'
+            : 'Checking session...'}
         </div>
       </div>
     );
@@ -40,6 +43,9 @@ const PublicOnlyRoute: React.FC<{ children: React.ReactNode }> = ({ children }) 
 };
 
 export const App: React.FC = () => {
+  // Single shared background health-check ping while app is open and visible
+  useEffect(() => startHealthCheck(), []);
+
   return (
     <MotionConfig reducedMotion="user">
       <ToastProvider>

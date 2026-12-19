@@ -3,6 +3,8 @@ import mongoose, { Schema, type Document, type Types } from 'mongoose';
 export interface ISession extends Document {
   userId: Types.ObjectId;
   refreshTokenHash: string;
+  previousRefreshTokenHash?: string;
+  previousTokenExpiresAt?: Date;
   rememberMe: boolean;
   expiresAt: Date;
   revokedAt?: Date;
@@ -15,6 +17,8 @@ const sessionSchema = new Schema<ISession>(
   {
     userId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
     refreshTokenHash: { type: String, required: true, index: true },
+    previousRefreshTokenHash: { type: String },
+    previousTokenExpiresAt: { type: Date },
     rememberMe: { type: Boolean, default: true },
     expiresAt: { type: Date, required: true },
     revokedAt: { type: Date },

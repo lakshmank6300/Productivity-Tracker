@@ -27,6 +27,9 @@ import { AppError } from './utils/apiResponse.js';
 export function createApp() {
   const app = express();
 
+  // Trust Render / Cloudflare reverse proxy so HTTPS headers and cookies behave accurately
+  app.set('trust proxy', 1);
+
   app.use(helmet());
   app.use(
     cors({
@@ -45,12 +48,26 @@ export function createApp() {
   app.use(express.json({ limit: '5mb' }));
   app.use(cookieParser());
 
+  // Lightweight liveness health check (no DB query, no secrets, no auth)
   app.get('/api/health', (_req, res) => {
+    const timestamp = new Date().toISOString();
+    console.log(`[HEALTH] Ping ok at ${timestamp}`);
+    res.status(200).json({
+      success: true,
+      status: 'healthy',
+      service: 'productivity-tracker-api',
+      timestamp,
+    });
+  });
+
+  // Separate readiness probe checking live MongoDB connection state
+  app.get('/api/ready', (_req, res) => {
     const db = getDatabaseStatus();
     res.status(db.connected ? 200 : 503).json({
       success: db.connected,
-      message: db.connected ? 'Backend is running' : 'Database disconnected',
+      status: db.connected ? 'ready' : 'unavailable',
       database: db.state,
+      timestamp: new Date().toISOString(),
     });
   });
 

@@ -12,6 +12,10 @@ import {
 } from '../utils/jwt.js';
 import { seedUserDefaults } from './defaultUserData.js';
 
+const ROTATION_GRACE_MS = 15 * 1000;
+const REMEMBER_ME_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+const SESSION_ONLY_TTL_MS = 24 * 60 * 60 * 1000;
+
 export function serializeUser(user: IUser) {
   return {
     id: user._id.toString(),
@@ -39,7 +43,7 @@ function getCookieBaseOptions(): CookieOptions {
 export function setAuthCookies(
   res: Response,
   accessToken: string,
-  refreshToken: string,
+  refreshToken: string | null,
   rememberMe: boolean
 ): void {
   const base = getCookieBaseOptions();
@@ -50,11 +54,13 @@ export function setAuthCookies(
     maxAge: 15 * 60 * 1000, // 15 minutes
   });
 
-  res.cookie('refresh_token', refreshToken, {
-    ...base,
-    path: '/api/auth',
-    ...(rememberMe ? { maxAge: 30 * 24 * 60 * 60 * 1000 } : {}),
-  });
+  if (refreshToken) {
+    res.cookie('refresh_token', refreshToken, {
+      ...base,
+      path: '/api/auth',
+      ...(rememberMe ? { maxAge: REMEMBER_ME_TTL_MS } : {}),
+    });
+  }
 }
 
 export function clearAuthCookies(res: Response): void {
@@ -68,7 +74,7 @@ async function createSessionTokens(
   rememberMe: boolean,
   userAgent?: string
 ) {
-  const ttlMs = rememberMe ? 30 * 24 * 60 * 60 * 1000 : 24 * 60 * 60 * 1000;
+  const ttlMs = rememberMe ? REMEMBER_ME_TTL_MS : SESSION_ONLY_TTL_MS;
   const session = new Session({
     userId: user._id,
     refreshTokenHash: 'pending',
@@ -157,24 +163,43 @@ export async function refreshUserSession(rawRefreshToken: string) {
     throw new AppError('Session has expired or was revoked', 401);
   }
 
-  const incomingHash = hashToken(rawRefreshToken);
-  if (session.refreshTokenHash !== incomingHash) {
-    // Reuse detected — revoke this session immediately
-    session.revokedAt = new Date();
-    await session.save();
-    throw new AppError('Invalid refresh token — session revoked', 401);
-  }
-
   const user = await User.findById(payload.userId);
   if (!user) {
     throw new AppError('User account not found', 401);
   }
 
-  // Rotate refresh token
-  const ttlMs = session.rememberMe
-    ? 30 * 24 * 60 * 60 * 1000
-    : 24 * 60 * 60 * 1000;
+  const incomingHash = hashToken(rawRefreshToken);
+  const now = new Date();
 
+  // Grace window for concurrent refresh requests / React StrictMode / multi-tab reloads
+  if (session.refreshTokenHash !== incomingHash) {
+    const withinGrace =
+      Boolean(session.previousRefreshTokenHash) &&
+      session.previousRefreshTokenHash === incomingHash &&
+      Boolean(session.previousTokenExpiresAt) &&
+      session.previousTokenExpiresAt! > now;
+
+    if (withinGrace) {
+      const accessToken = signAccessToken({
+        userId: user._id.toString(),
+        email: user.email,
+      });
+      // Do not overwrite the newer refresh_token cookie already issued by the winning request
+      return {
+        user: serializeUser(user),
+        accessToken,
+        refreshToken: null,
+        rememberMe: session.rememberMe,
+      };
+    }
+
+    // Actual stale token reuse outside grace window — revoke session immediately
+    session.revokedAt = now;
+    await session.save();
+    throw new AppError('Invalid refresh token — session revoked', 401);
+  }
+
+  // Rotate refresh token while preserving the prior hash briefly for concurrency safety
   const newRefreshToken = signRefreshToken(
     {
       userId: user._id.toString(),
@@ -184,8 +209,14 @@ export async function refreshUserSession(rawRefreshToken: string) {
     session.rememberMe
   );
 
+  session.previousRefreshTokenHash = session.refreshTokenHash;
+  session.previousTokenExpiresAt = new Date(now.getTime() + ROTATION_GRACE_MS);
   session.refreshTokenHash = hashToken(newRefreshToken);
-  session.expiresAt = new Date(Date.now() + ttlMs);
+
+  // Strictly enforce session policy: only Remember Me sessions get rolling 30-day renewal
+  if (session.rememberMe) {
+    session.expiresAt = new Date(now.getTime() + REMEMBER_ME_TTL_MS);
+  }
   await session.save();
 
   const accessToken = signAccessToken({

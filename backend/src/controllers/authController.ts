@@ -1,4 +1,5 @@
-import type { Response } from 'express';
+import type { Request, Response } from 'express';
+import { env } from '../config/env.js';
 import type { AuthenticatedRequest } from '../middleware/auth.js';
 import { User } from '../models/User.js';
 import {
@@ -16,6 +17,32 @@ import {
   preferencesSchema,
   registerSchema,
 } from '../validators/authValidator.js';
+
+/**
+ * Defense-in-depth CSRF check for cookie-authenticated endpoints.
+ * When a browser sends an Origin or Referer header, it must match an explicitly allowed frontend origin.
+ */
+function verifyRequestOrigin(req: Request): void {
+  const originHeader = req.headers.origin;
+  if (originHeader) {
+    if (!env.frontendUrls.includes(originHeader.replace(/\/$/, ''))) {
+      throw new AppError('Cross-site request rejected', 403);
+    }
+    return;
+  }
+
+  const refererHeader = req.headers.referer;
+  if (refererHeader) {
+    try {
+      const refOrigin = new URL(refererHeader).origin;
+      if (!env.frontendUrls.includes(refOrigin)) {
+        throw new AppError('Cross-site request rejected', 403);
+      }
+    } catch {
+      throw new AppError('Invalid request origin', 403);
+    }
+  }
+}
 
 export const register = asyncHandler(async (req, res: Response) => {
   const parsed = registerSchema.parse(req.body);
@@ -38,10 +65,9 @@ export const login = asyncHandler(async (req, res: Response) => {
 });
 
 export const refresh = asyncHandler(async (req, res: Response) => {
-  const rawToken =
-    (req.cookies?.refresh_token as string | undefined) ||
-    (req.body?.refreshToken as string | undefined);
+  verifyRequestOrigin(req);
 
+  const rawToken = req.cookies?.refresh_token as string | undefined;
   if (!rawToken) {
     throw new AppError('Refresh token missing', 401);
   }
@@ -53,6 +79,8 @@ export const refresh = asyncHandler(async (req, res: Response) => {
 });
 
 export const logout = asyncHandler(async (req, res: Response) => {
+  verifyRequestOrigin(req);
+
   const rawToken = req.cookies?.refresh_token as string | undefined;
   await revokeSessionByRefreshToken(rawToken);
   clearAuthCookies(res);
