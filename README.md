@@ -173,3 +173,19 @@ curl -b cookies.txt -X POST http://localhost:5000/api/work \
   -H "Content-Type: application/json" \
   -d '{"title":"Review PRs","priority":"high","category":"Engineering","dueDate":"2026-12-17"}'
 ```
+
+---
+
+## 9. Deploying Frontend to Vercel
+
+`frontend/vercel.json` is configured with SPA rewrites so direct access and page refreshes on routes like `/login`, `/today`, `/work`, `/analysis`, etc. serve `/index.html` without rewriting `/api/*` or static asset files.
+
+Recommended Vercel project settings:
+- **Root Directory**: `frontend`
+- **Framework Preset**: `Vite`
+- **Install Command**: `npm install`
+- **Build Command**: `npm run build`
+- **Output Directory**: `dist`
+- **Environment Variables**: `VITE_API_URL=https://<your-deployed-backend-url>/api` (do **not** use `localhost` in production)
+
+On your deployed backend, set `FRONTEND_URL` to your Vercel URL (e.g. `https://your-app.vercel.app`) and `NODE_ENV=production` so CORS and `Secure; SameSite=None` HTTP-only cookies work across domains.

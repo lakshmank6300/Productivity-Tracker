@@ -1,15 +1,18 @@
 import React, { useState } from 'react';
-import { Eye, EyeOff, Lock, Mail, Moon, Sun } from 'lucide-react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { Eye, EyeOff, Loader2, Lock, Mail, Moon, Sun } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Card } from '../components/ui/Card';
 import { PebbleStackIllustration } from '../components/ui/PebbleStackIllustration';
 import { useApp } from '../context/AppContext';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
 import { ApiError } from '../services/api';
 
 export const LoginPage: React.FC = () => {
   const { login } = useAuth();
   const { resolvedTheme, setTheme } = useApp();
+  const { showToast } = useToast();
   const navigate = useNavigate();
 
   const [email, setEmail] = useState('');
@@ -30,6 +33,7 @@ export const LoginPage: React.FC = () => {
     setSubmitting(true);
     try {
       await login(email.trim(), password, rememberMe);
+      showToast('Welcome back!', 'success');
       navigate('/today', { replace: true });
     } catch (err) {
       if (err instanceof ApiError) {
@@ -55,7 +59,12 @@ export const LoginPage: React.FC = () => {
         </button>
       </div>
 
-      <div className="w-full max-w-md space-y-6">
+      <motion.div
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+        className="w-full max-w-md space-y-6"
+      >
         <div className="flex flex-col items-center text-center">
           <PebbleStackIllustration className="h-20 w-32" />
           <h1 className="mt-2 text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text-primary)]">
@@ -128,20 +137,28 @@ export const LoginPage: React.FC = () => {
               Remember me on this device
             </label>
 
-            {error && (
-              <div
-                role="alert"
-                className="rounded-2xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-xs font-medium text-rose-600 dark:text-rose-400"
-              >
-                {error}
-              </div>
-            )}
+            <AnimatePresence>
+              {error && (
+                <motion.div
+                  key="login-error"
+                  role="alert"
+                  initial={{ opacity: 0, y: -4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -4 }}
+                  transition={{ duration: 0.16 }}
+                  className="rounded-2xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-xs font-medium text-rose-600 dark:text-rose-400"
+                >
+                  {error}
+                </motion.div>
+              )}
+            </AnimatePresence>
 
             <button
               type="submit"
               disabled={submitting}
-              className="w-full rounded-full bg-[var(--pill-active-bg)] py-2.5 text-sm font-medium text-[var(--pill-active-text)] hover:opacity-90 disabled:opacity-50 transition-opacity cursor-pointer"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[var(--pill-active-bg)] py-2.5 text-sm font-medium text-[var(--pill-active-text)] hover:opacity-90 cursor-pointer"
             >
+              {submitting && <Loader2 size={15} className="animate-spin" />}
               {submitting ? 'Signing in...' : 'Sign in'}
             </button>
           </form>
@@ -156,7 +173,7 @@ export const LoginPage: React.FC = () => {
             </Link>
           </p>
         </Card>
-      </div>
+      </motion.div>
     </div>
   );
 };

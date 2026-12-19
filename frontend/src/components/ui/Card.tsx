@@ -4,12 +4,14 @@ interface CardProps {
   children: React.ReactNode;
   className?: string;
   padding?: 'none' | 'sm' | 'md' | 'lg';
+  interactive?: boolean;
 }
 
 export const Card: React.FC<CardProps> = ({
   children,
   className = '',
   padding = 'md',
+  interactive = false,
 }) => {
   const padMap = {
     none: '',
@@ -20,7 +22,11 @@ export const Card: React.FC<CardProps> = ({
 
   return (
     <div
-      className={`rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-card)] shadow-[var(--shadow-card)] transition-colors ${padMap[padding]} ${className}`}
+      className={`animate-fade-up rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-card)] shadow-[var(--shadow-card)] transition-all duration-200 ${
+        interactive
+          ? 'hover:border-[var(--border-strong)] hover:shadow-[var(--shadow-card-hover)] hover:-translate-y-0.5'
+          : 'hover:shadow-[var(--shadow-card-hover)]'
+      } ${padMap[padding]} ${className}`}
     >
       {children}
     </div>

@@ -41,6 +41,7 @@ import type {
 } from '../types/tracker';
 import { getTodayISO } from '../utils/date';
 import { useAuth, type AuthUser } from './AuthContext';
+import { useToast } from './ToastContext';
 
 const UI_PREFS_KEY = 'life_planner_ui_prefs';
 const LEGACY_STORAGE_KEY = 'life_planner_state_v1';
@@ -285,6 +286,7 @@ const AppContext = createContext<AppContextValue | null>(null);
 
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user, isAuthenticated, setUser } = useAuth();
+  const { showToast } = useToast();
   const initialPrefs = useMemo(() => loadUiPrefs(), []);
 
   const [state, setState] = useState<AppState>(() => createEmptyState(initialPrefs));
@@ -414,9 +416,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const msg =
         err instanceof ApiError ? err.message : 'Unable to save changes to server.';
       setApiError(msg);
+      showToast(msg, 'error');
       throw err;
     }
-  }, []);
+  }, [showToast]);
 
   const value = useMemo<AppContextValue>(() => {
     const update = (updater: (prev: AppState) => AppState) => setState(updater);

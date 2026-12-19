@@ -1,4 +1,5 @@
 import React from 'react';
+import { motion } from 'framer-motion';
 
 interface ProgressBarProps {
   value: number; // 0..100
@@ -32,9 +33,11 @@ export const ProgressBar: React.FC<ProgressBarProps> = ({
       aria-valuemin={0}
       aria-valuemax={100}
     >
-      <div
-        className={`h-full rounded-full transition-all duration-300 ${fillMap[color]}`}
-        style={{ width: `${clamped}%` }}
+      <motion.div
+        className={`h-full rounded-full ${fillMap[color]}`}
+        initial={{ width: 0 }}
+        animate={{ width: `${clamped}%` }}
+        transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
       />
     </div>
   );

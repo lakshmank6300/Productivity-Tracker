@@ -4,12 +4,12 @@ import React from 'react';
  * Stacked pastel oval/pebble cairn illustration matching the Today hero card in the reference video.
  */
 export const PebbleStackIllustration: React.FC<{ className?: string }> = ({
-  className = '',
+  className = 'h-24 w-36 sm:h-28 sm:w-44',
 }) => {
   return (
     <svg
       viewBox="0 0 180 120"
-      className={`h-24 w-36 sm:h-28 sm:w-44 select-none ${className}`}
+      className={`select-none ${className}`}
       fill="none"
       aria-hidden="true"
     >
